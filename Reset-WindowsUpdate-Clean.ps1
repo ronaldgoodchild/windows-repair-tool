@@ -65,6 +65,7 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
     $argString = "-NoExit -ExecutionPolicy Bypass -Command `"& '$PSCommandPath'"
     if ($SkipRestorePoint) { $argString += " -SkipRestorePoint" }
     if ($SkipRepairs) { $argString += " -SkipRepairs" }
+    if ($SkipCleanup) { $argString += " -SkipCleanup" }
     if ($Quick) { $argString += " -Quick" }
     $argString += "`""
     
