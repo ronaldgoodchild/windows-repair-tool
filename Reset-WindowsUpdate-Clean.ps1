@@ -40,6 +40,10 @@
 .EXAMPLE
     .\Reset-WindowsUpdate-Final.ps1 -SkipRepairs
     Skips DISM/SFC repairs but creates restore point
+
+.EXAMPLE
+    .\Reset-WindowsUpdate-Clean.ps1 -Quick -LogPath C:\RepairLogs
+    Quick mode, saving the log file in C:\RepairLogs (created if missing) instead of the Desktop
 #>
 
 [CmdletBinding()]
@@ -47,8 +51,12 @@ param(
     [switch]$SkipRestorePoint,
     [switch]$SkipRepairs,
     [switch]$SkipCleanup,
-    [switch]$Quick
+    [switch]$Quick,
+    [string]$LogPath
 )
+
+# A relative -LogPath must mean the same folder after the restart as Administrator
+if ($LogPath) { $LogPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($LogPath) }
 
 # --- AUTO-ELEVATION BLOCK ---
 $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -65,7 +73,9 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
     $argString = "-NoExit -ExecutionPolicy Bypass -Command `"& '$PSCommandPath'"
     if ($SkipRestorePoint) { $argString += " -SkipRestorePoint" }
     if ($SkipRepairs) { $argString += " -SkipRepairs" }
+    if ($SkipCleanup) { $argString += " -SkipCleanup" }
     if ($Quick) { $argString += " -Quick" }
+    if ($LogPath) { $argString += " -LogPath '$($LogPath -replace "'", "''")'" }
     $argString += "`""
     
     $processInfo = New-Object System.Diagnostics.ProcessStartInfo
@@ -85,7 +95,24 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
 # Initialize
 $ErrorActionPreference = "Continue"
 $timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-$logFile = "$env:TEMP\WindowsUpdate_Reset_$timestamp.log"
+# Log on the Desktop by default (GetFolderPath follows OneDrive redirection). Not in TEMP: the cleanup empties it.
+if (-not $LogPath) { $LogPath = [Environment]::GetFolderPath('Desktop') }
+if (-not $LogPath) { $LogPath = $env:TEMP }
+if (-not (Test-Path -LiteralPath $LogPath)) { New-Item -ItemType Directory -Path $LogPath -Force | Out-Null }
+$logFile = Join-Path $LogPath "WindowsUpdate_Reset_$timestamp.log"
+
+# Header for support tickets: no username or computer name, people may post these logs publicly
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction SilentlyContinue
+$ubr = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name UBR -ErrorAction SilentlyContinue).UBR
+$switchesUsed = @($PSBoundParameters.Keys | ForEach-Object { "-$_" })
+Add-Content -Path $logFile -Value @(
+    "Windows Repair Tool log"
+    "Windows: $($osInfo.Caption) $($osInfo.Version)"
+    "Build: $($osInfo.BuildNumber)$(if ($ubr) { ".$ubr" })"
+    "Mode: $(if ($Quick) { 'Quick' } else { 'Full' })"
+    "Switches: $(if ($switchesUsed) { $switchesUsed -join ' ' } else { '(none)' })"
+    "----------------------------------------"
+)
 $script:errorCount = 0
 $script:warningCount = 0
 $script:currentStep = 0

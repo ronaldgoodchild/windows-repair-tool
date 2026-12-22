@@ -42,6 +42,8 @@ powershell -ExecutionPolicy Bypass -File .\Reset-WindowsUpdate-Clean.ps1 -Quick 
 
 Switches: `-Quick`, `-SkipRestorePoint`, `-SkipRepairs` (skip DISM/SFC), `-SkipCleanup`.
 
+The log file `WindowsUpdate_Reset_<date>_<time>.log` is saved on your Desktop, ready to attach to a support ticket. Use `-LogPath <folder>` to save it somewhere else (the folder is created if needed). The log starts with the Windows version, build, mode and switches used, and leaves out your username and computer name.
+
 ## Safety
 
 This script stops services, deletes update caches and old Windows files, re-registers system DLLs and resets networking. It is designed to be safe, but:
