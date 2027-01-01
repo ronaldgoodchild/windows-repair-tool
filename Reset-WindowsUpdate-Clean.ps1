@@ -120,6 +120,13 @@ $script:totalSteps = 19  # Default for full mode with all features
 $script:beforeMetrics = $null
 $script:afterMetrics = $null
 
+# Error texts can contain a profile path (also as a short name like JANEDO~1): log it as \Users\<user>
+function Hide-UserName {
+    param([string]$Text)
+
+    $Text -replace '(\\Users\\)(?:[^\\/:*?"<>|\r\n]+(?=\\)|(?:[^\\/:*?"<>|\r\n'']|''(?=\w))+)', '$1<user>'
+}
+
 function Write-Log {
     param([string]$Message, [string]$Level = "INFO")
     
@@ -133,7 +140,7 @@ function Write-Log {
     
     $logMessage = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [$Level] $Message"
     Write-Host $logMessage -ForegroundColor $color
-    Add-Content -Path $logFile -Value $logMessage
+    Add-Content -Path $logFile -Value (Hide-UserName $logMessage)
 }
 
 # Shows a [WARN]/[FAIL] line as before, and also counts it and writes it to the log
@@ -142,7 +149,7 @@ function Write-Status {
 
     Write-Host $Message -ForegroundColor $ForegroundColor
     if ($Level -eq "ERROR") { $script:errorCount++ } else { $script:warningCount++ }
-    Add-Content -Path $logFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [$Level] $($Message.Trim() -replace '^\[[^\]]*\]\s*')"
+    Add-Content -Path $logFile -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') [$Level] $(Hide-UserName ($Message.Trim() -replace '^\[[^\]]*\]\s*'))"
 }
 
 function Write-Header {

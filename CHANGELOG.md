@@ -11,6 +11,7 @@ Reconstructed from the original development history (February 2026).
 - The log now records each step and every [WARN]/[FAIL] line, and the summary counts them in Warnings and Errors.
 - Fix: SFC output in the log is readable text (it was UTF-16 read as single bytes, so the SFC result check never matched).
 - Fix: Quick mode now reports 9 / 9 steps instead of 9 / 10.
+- The log replaces the username in folder paths with `<user>`, for example when a Windows error names a file in your profile.
 
 ## [4.0] - 2026-02-10 "Ultimate"
 - Startup program analysis, Windows Store reset, search index rebuild, Print Spooler reset, .NET repair, disk health check, deep network reset, deep cleanup, before/after performance metrics
